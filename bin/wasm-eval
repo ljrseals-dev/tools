@@ -1,83 +1,29 @@
 #!/usr/bin/env sh
-# wasm-eval – exact graph evaluator (reference implementation stub)
-# Matches the public interface of transformer-vm's wasm-eval.
-
+# Run the independent Python reference implementation for VMB1 v1.
 set -eu
-
 PROG=${0##*/}
-VERSION=0.1.0-stub
-
-usage() {
-	cat <<EOF
-Usage: $PROG [options] [tokenfile.txt ...]
-
-Evaluate programs with the exact graph evaluator (no floating-point
-weights). Useful as a correctness reference.
-
-Options:
-  --nohull           Disable hull attention (brute-force)
-  --regen            Regenerate reference files
-  --help             Show this help
-  --version          Show version
-
-This is a pure stub. No real evaluation is performed.
-EOF
-}
-
-NOHULL=0
-REGEN=0
-FILES=
-
-while [ $# -gt 0 ]; do
-	case "$1" in
-		--help|-h)
-			usage
-			exit 0
-			;;
-		--version)
-			echo "$PROG $VERSION"
-			exit 0
-			;;
-		--nohull)
-			NOHULL=1
-			shift
-			;;
-		--regen)
-			REGEN=1
-			shift
-			;;
-		--)
-			shift
-			break
-			;;
-		-*)
-			echo "$PROG: unknown option: $1" >&2
-			exit 1
-			;;
-		*)
-			FILES="$FILES $1"
-			shift
-			;;
-	esac
-done
-
-while [ $# -gt 0 ]; do
-	FILES="$FILES $1"
-	shift
-done
-
-[ "$NOHULL" -eq 1 ] && echo "$PROG: hull attention disabled" >&2
-[ "$REGEN"  -eq 1 ] && echo "$PROG: regenerating reference files" >&2
-
-if [ -z "$FILES" ]; then
-	echo "$PROG: evaluating default set (stub)" >&2
-	FILES="data/collatz.txt"
+VERSION=0.2.0
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+TOOLS_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
+if [ -f "$TOOLS_ROOT/lib/vm_reference.py" ]; then REF_VM=$TOOLS_ROOT/lib/vm_reference.py
+elif [ -f "$SCRIPT_DIR/../lib/unix-cli-tools/vm_reference.py" ]; then REF_VM=$SCRIPT_DIR/../lib/unix-cli-tools/vm_reference.py
+else printf '%s: Python reference VM not installed\n' "$PROG" >&2; exit 69
 fi
-
-for f in $FILES; do
-	echo "== eval $f =="
-	echo "(stub) exact graph evaluation completed"
-	echo "result: halt"
+usage() { printf 'Usage: %s image.bin ...\nEvaluate VMB1 v1 with the Python reference interpreter.\n' "$PROG"; }
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --help|-h) usage; exit 0 ;;
+    --version) printf '%s %s\n' "$PROG" "$VERSION"; exit 0 ;;
+    --) shift; break ;;
+    -*) printf '%s: unknown option: %s\n' "$PROG" "$1" >&2; exit 2 ;;
+    *) break ;;
+  esac
 done
-
-exit 0
+COUNT=0
+while [ $# -gt 0 ]; do
+  [ -f "$1" ] || { printf '%s: image not found: %s\n' "$PROG" "$1" >&2; exit 1; }
+  python3 "$REF_VM" "$1"
+  COUNT=$((COUNT + 1))
+  shift
+done
+[ "$COUNT" -gt 0 ] || { printf '%s: image file required\n' "$PROG" >&2; exit 2; }

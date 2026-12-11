@@ -1,53 +1,10 @@
 #!/usr/bin/env sh
-# wasm-build – build universal transformer weights (stub)
-# Matches the public interface of transformer-vm's wasm-build.
-
 set -eu
-
 PROG=${0##*/}
-VERSION=0.1.0-stub
-
-usage() {
-	cat <<EOF
-Usage: $PROG [options]
-
-Explicitly construct the universal transformer weights from the
-computation graph and schedule.
-
-Options:
-  --output FILE      Write weights to FILE [default: weights/universal.bin]
-  --help             Show this help
-  --version          Show version
-
-This is a pure stub. No real model is built.
-EOF
-}
-
-OUT=weights/universal.bin
-
-while [ $# -gt 0 ]; do
-	case "$1" in
-		--help|-h)
-			usage
-			exit 0
-			;;
-		--version)
-			echo "$PROG $VERSION"
-			exit 0
-			;;
-		--output|-o)
-			OUT=${2:-weights/universal.bin}
-			shift 2
-			;;
-		*)
-			echo "$PROG: unknown option: $1" >&2
-			exit 1
-			;;
-	esac
-done
-
-mkdir -p "$(dirname "$OUT")"
-# Write a tiny placeholder so downstream tools see a file
-printf 'STUB-WEIGHTS\n' > "$OUT"
-echo "$PROG: wrote stub weights to $OUT" >&2
-exit 0
+case "${1:-}" in --help|-h)
+  printf 'Usage: %s [options]\n\nNo transformer/model weight-training backend is included.\n' "$PROG"
+  exit 0 ;;
+--version) printf '%s 0.2.0\n' "$PROG"; exit 0 ;;
+esac
+printf '%s: unavailable: no model weight-training backend is included; no output was created.\n' "$PROG" >&2
+exit 69

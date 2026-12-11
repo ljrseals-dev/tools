@@ -1,0 +1,23 @@
+.TH WASM-REFERENCE 1 "December 2026" "unix-cli-tools" "User Commands"
+.SH NAME
+wasm-reference \- compare C and Python VMB1 VM traces
+.SH SYNOPSIS
+.B wasm-reference
+\fIimage.bin\fR ...
+.SH DESCRIPTION
+Executes each VMB1 image with the Embedded Suite C simulator and Python
+reference VM, then compares trace lines and exit statuses. MATCH means the
+two implementations agreed for that test input.
+.SH EXIT STATUS
+.TP
+0
+All tested traces and statuses matched.
+.TP
+1
+A mismatch occurred.
+.TP
+2
+Invalid input or command-line usage.
+.TP
+69
+C simulator backend unavailable.

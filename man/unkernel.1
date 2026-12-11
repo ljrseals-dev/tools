@@ -1,77 +1,16 @@
 .TH UNKERNEL 1 "December 2026" "unix-cli-tools" "User Commands"
 .SH NAME
-unkernel \- boot a Linux-in-WebAssembly environment (stub)
+unkernel \- Linux-in-WebAssembly launcher interface (backend unavailable)
 .SH SYNOPSIS
 .B unkernel
 [\fIoptions\fR]
 .SH DESCRIPTION
-.B unkernel
-is a command-line interface that starts a Linux environment compiled
-to WebAssembly.  This package ships only a pure-shell stub that accepts
-the same public options and produces the documented exit codes.
-.PP
-The real implementation boots Alpine or Debian, supports bind mounts,
-port forwarding, scripted input and a persistent data disk.  The stub
-does none of those things; it merely demonstrates the interface.
-.SH OPTIONS
-.TP
-.B --distro \fIname\fR
-Select the distribution image (alpine or debian).
-.TP
-.B --disk \fIimage\fR[:ro]
-Boot from an ext4 image.
-.TP
-.B --data \fIfile\fR
-Attach a persistent data disk.
-.TP
-.B --mount \fIhost\fR:\fIguest\fR[:ro]
-Bind-mount a host directory into the guest.
-.TP
-.B --forward \fIhostport\fR:\fIguestport\fR
-Forward a TCP port.
-.TP
-.B --mem \fIMB\fR
-Guest memory size in mebibytes.
-.TP
-.B --cpus \fIN\fR
-Number of virtual CPUs.
-.TP
-.B --no-net
-Disable networking.
-.TP
-.B --timeout \fIsec\fR
-Terminate after the given number of seconds (exit status 124).
-.TP
-.B --input \fIstring\fR
-Scripted keyboard input.  The token {N} means “wait N seconds”.
-.TP
-.B --help
-Print a short usage message.
+This command preserves the legacy interface name but does not boot or simulate
+a Linux guest. No Linux-in-WebAssembly kernel/runtime backend is included.
 .SH EXIT STATUS
 .TP
-0
-Guest powered off cleanly.
-.TP
-1
-Halt or boot failure.
+69
+Required kernel/runtime backend is unavailable.
 .TP
 2
-Guest requested restart.
-.TP
-124
-Timed out.
-.TP
-253
-Kernel panic.
-.TP
-254
-WebAssembly trap.
-.TP
-255
-Fatal host-side error.
-.SH SEE ALSO
-.BR wasm-run (1),
-.BR wasm-compile (1)
-.SH NOTES
-This is a reference stub.  No real kernel is started and no network
-traffic is generated.
+Invalid command-line option.

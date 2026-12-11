@@ -1,0 +1,3 @@
+[submodule "vendor/embedded-suite"]
+	path = vendor/embedded-suite
+	url = https://github.com/ljrseals-dev/embedded-suite.git

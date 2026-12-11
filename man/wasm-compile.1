@@ -1,0 +1,22 @@
+.TH WASM-COMPILE 1 "December 2026" "unix-cli-tools" "User Commands"
+.SH NAME
+wasm-compile \- assemble Embedded Suite VMB1 source
+.SH SYNOPSIS
+.B wasm-compile
+[--output \fIdir\fR] \fIsource.asm\fR ...
+.SH DESCRIPTION
+Assembles the Embedded Suite VMB1 v1 assembly language into CRC-protected
+VMB1 .bin images. The historical command name does not imply WebAssembly.
+.SH EXIT STATUS
+.TP
+0
+All requested source files were assembled.
+.TP
+1
+Source or output operation failed.
+.TP
+2
+Invalid command-line usage.
+.TP
+69
+Pinned assembler unavailable.

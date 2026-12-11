@@ -1,72 +1,10 @@
 #!/usr/bin/env sh
-# wasm-specialize – First Futamura projection (stub)
-# Matches the public interface of transformer-vm's wasm-specialize.
-
 set -eu
-
 PROG=${0##*/}
-VERSION=0.1.0-stub
-
-usage() {
-	cat <<EOF
-Usage: $PROG [options] tokenfile.txt
-
-Bake a single program into transformer weights (First Futamura
-projection). The resulting model no longer needs the program prefix.
-
-Options:
-  --save-weights=FILE   Write specialised weights to FILE
-  --help                Show this help
-  --version             Show version
-
-This is a pure stub. No real specialisation is performed.
-EOF
-}
-
-SAVE=
-TOKENFILE=
-
-while [ $# -gt 0 ]; do
-	case "$1" in
-		--help|-h)
-			usage
-			exit 0
-			;;
-		--version)
-			echo "$PROG $VERSION"
-			exit 0
-			;;
-		--save-weights=*)
-			SAVE=${1#--save-weights=}
-			shift
-			;;
-		--save-weights)
-			SAVE=${2:-}
-			shift 2
-			;;
-		-*)
-			echo "$PROG: unknown option: $1" >&2
-			exit 1
-			;;
-		*)
-			TOKENFILE=$1
-			shift
-			break
-			;;
-	esac
-done
-
-if [ -z "$TOKENFILE" ]; then
-	echo "$PROG: token file required" >&2
-	exit 1
-fi
-
-if [ -z "$SAVE" ]; then
-	base=${TOKENFILE##*/}
-	name=${base%.*}
-	SAVE="${name}.bin"
-fi
-
-printf 'STUB-SPECIALIZED\nsource=%s\n' "$TOKENFILE" > "$SAVE"
-echo "$PROG: specialised weights written to $SAVE" >&2
-exit 0
+case "${1:-}" in --help|-h)
+  printf 'Usage: %s [options] image.bin\n\nNo Futamura projection or model-specialization backend is included.\n' "$PROG"
+  exit 0 ;;
+--version) printf '%s 0.2.0\n' "$PROG"; exit 0 ;;
+esac
+printf '%s: unavailable: no specialization backend is included; no output was created.\n' "$PROG" >&2
+exit 69

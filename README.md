@@ -1,105 +1,81 @@
 # unix-cli-tools
 
-Minimal, pure command-line reimplementations of the essential public interfaces of:
+Portable command-line adapters for the pinned **Embedded Suite VMB1 stack VM**.
 
-1. **unkernel** CLI (`npx unkernel` style)
-2. **transformer-vm** tools (`wasm-run`, `wasm-compile`, `wasm-eval`, `wasm-build`, `wasm-specialize`, `wasm-reference`)
+The historical command names are retained, but this project does not claim that
+VMB1 is WebAssembly or a transformer-language runtime. The supported executable
+format is the VMB1 image produced by the Embedded Suite assembler.
 
-These are **stubs / reference implementations**. They demonstrate the expected command-line behaviour, argument parsing, exit codes, and text output so that real backends can later be dropped in. They follow classic Unix philosophy:
+## Real capabilities
 
-- Do one thing well
-- Text in / text out
-- Easy to pipe and script
-- No telemetry, no analytics, no network calls by default
-- No hidden behaviour
-- Prefer pure POSIX shell or minimal Python
+| Command | Behavior |
+|---|---|
+| `wasm-compile` | Assemble Embedded Suite `.asm` into a CRC-protected VMB1 image |
+| `wasm-run` | Execute a VMB1 image using the Embedded Suite C simulator |
+| `wasm-run --python` | Execute using the independent Python reference interpreter |
+| `wasm-eval` | Run the Python reference interpreter |
+| `wasm-reference` | Differentially compare C simulator and Python reference output/status |
 
-## Layout
+## Explicitly unavailable capabilities
 
-```
-unix-cli-tools/
-├── bin/                 # Installable scripts (the tools)
-├── man/                 # Short man-page style docs
-├── src/                 # Optional C helpers (none required for basic use)
-├── doc/                 # Design notes
-├── Makefile             # install / uninstall / test
-└── README.md
-```
+- `unkernel`: no Linux-in-WebAssembly kernel/runtime is included.
+- `wasm-build`: no transformer/model weight-training backend is included.
+- `wasm-specialize`: no Futamura projection or model-specialization backend is included.
 
-## Quick start
+Those commands return exit status 69 (service unavailable) rather than creating
+fake artifacts or reporting simulated success.
 
-```sh
-# Make tools executable and put them on PATH for this session
-make
-export PATH="$(pwd)/bin:$PATH"
+## Backend and provenance
 
-# unkernel-style
-unkernel --help
-unkernel --distro alpine --timeout 5 --input 'uname -a\npoweroff\n'
+The real VMB1 implementation is included as a Git submodule:
 
-# transformer-vm style
-wasm-compile --help
-wasm-run --help
-wasm-eval --help
-wasm-build --help
-wasm-specialize --help
-wasm-reference --help
-```
+- Repository: https://github.com/ljrseals-dev/embedded-suite
+- Pinned commit: `9afeeb3963ed2d4d07a8cea15dcee9bf89a6b420`
+- VM contract: `vendor/embedded-suite/docs/VM-SPEC.md`
+- Upstream license: MIT; its LICENSE is retained with installed backend files.
 
-## Building / installing
+Initialize it after cloning:
 
-```sh
-make                # make scripts executable
-make install        # install into /usr/local/bin (or PREFIX=...)
-make uninstall
-make test           # run basic smoke tests
-```
+    git submodule update --init --recursive
 
-No compilation is required for the default pure-shell/Python tools.
+You can override the backend location with `EMBEDDED_SUITE_DIR=/path/to/embedded-suite`.
+The CLI never downloads code or models.
 
-## Tools overview
+## Build and test
 
-### unkernel family
+    make lint
+    make
+    make test
 
-| Tool       | Purpose                                      |
-|------------|----------------------------------------------|
-| `unkernel` | Boot a (stub) Linux-in-WASM environment      |
+Install into a staging root:
 
-Key options mirror the real CLI: `--distro`, `--disk`, `--data`, `--mount`, `--forward`, `--timeout`, `--input`, `--mem`, `--no-net`, `--cpus`, `--help`.
+    make install DESTDIR=/tmp/tools-stage PREFIX=/usr
+    make uninstall DESTDIR=/tmp/tools-stage PREFIX=/usr
 
-Exit codes follow the documented convention:
-- 0  power off
-- 1  halt / boot failure
-- 2  restart
-- 124 timeout
-- 253 kernel panic (stub never produces this)
-- 254 wasm trap (stub never produces this)
-- 255 fatal
+The build uses the host C compiler and Python 3. No network access is needed after
+the repository and its pinned submodule have been cloned.
 
-### transformer-vm family
+## VMB1 v1 instruction contract
 
-| Tool              | Purpose                                              |
-|-------------------|------------------------------------------------------|
-| `wasm-compile`    | Compile C / WASM sources to token files              |
-| `wasm-run`        | Run a token file through the (stub) transformer      |
-| `wasm-eval`       | Exact graph evaluator (reference)                    |
-| `wasm-build`      | Build universal transformer weights                  |
-| `wasm-specialize` | First Futamura projection (bake program into weights)|
-| `wasm-reference`  | Generate reference token traces from native WASM     |
+- 256 stack cells, each signed 32-bit.
+- `PUSH` consumes one unsigned byte and zero-extends it.
+- `ADD` uses a signed 64-bit intermediate; signed 32-bit overflow is an error.
+  Failed addition leaves both operands and the stack pointer unchanged.
+- `PRINT` observes the top cell without popping it.
+- Stack underflow/overflow, truncated operands, unknown opcodes, invalid state,
+  and missing `HALT` are errors.
+- Successful execution requires `HALT`.
 
-All tools accept `--help` and produce machine-readable text on stdout/stderr.
+The independent Python evaluator implements the published VMB1 v1 contract.
+`wasm-reference` compares it against the C simulator; it does not claim a
+mathematically independent specification or replace upstream VM tests.
 
-## Philosophy
+## Integration boundaries
 
-These tools intentionally do almost nothing. Their job is to:
+5-Senses remains the authority for its own VM and language semantics. This
+adapter currently targets Embedded Suite VMB1 only; it does not silently connect
+to the 5-Senses reasoning engine, the experimental offline LLM provider, or
+Five-Nines. Those are distinct systems with different execution contracts.
 
-1. Accept the same flags and arguments as the original projects.
-2. Emit clear, predictable text.
-3. Exit with the documented status codes.
-4. Be trivial to replace with real implementations later.
-
-They contain no network code, no telemetry, and no hidden side-effects.
-
-## License
-
-MIT (or public domain – choose what you need).
+No telemetry, package downloads, model downloads, remote execution, or automatic
+updates are performed.
