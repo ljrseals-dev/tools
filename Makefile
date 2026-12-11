@@ -31,7 +31,7 @@ backend:
 bricks64-build:
 	@test -f "$(BRICKS64_DIR)/CMakeLists.txt" || { echo "missing BRICKS-64 source at $(BRICKS64_DIR); see docs/BRICKS64-INTEGRATION.md" >&2; exit 69; }
 	cmake -S "$(BRICKS64_DIR)" -B "$(BRICKS64_BUILD)" -DB64_BUILD_GUEST=OFF
-	cmake --build "$(BRICKS64_BUILD)" --target brick64-vmm --parallel
+	cmake --build "$(BRICKS64_BUILD)" --parallel
 
 bricks64-test: bricks64-build
 	ctest --test-dir "$(BRICKS64_BUILD)" --output-on-failure -R "^(protocol|sys_boundary|config|seccomp_kills_disallowed|kernel_config_audit)$$"
