@@ -1,0 +1,38 @@
+.TH MICROVM-RUN 1 "December 2026" "unix-cli-tools" "User Commands"
+.SH NAME
+microvm-run \- launch a BRICKS-64 Linux/KVM microVM
+.SH SYNOPSIS
+.B microvm-run
+--config \fIfile\fR --jail-root \fIdirectory\fR [options]
+.SH DESCRIPTION
+Launches the separate BRICKS-64 raw-KVM Linux microVM supervisor. This command
+is not the Linux-in-WebAssembly interface and does not run VMB1 bytecode.
+.SH OPTIONS
+.TP
+.B --config \fIfile\fR
+Operator-owned BRICKS-64 key=value configuration.
+.TP
+.B --jail-root \fIdirectory\fR
+Existing root directory for the supervisor jail.
+.TP
+.B --cgroup-dir \fIdirectory\fR
+Existing delegated cgroup v2 directory.
+.TP
+.B --report \fIfile\fR
+Request a JSON execution report.
+.TP
+.B --vmm \fIfile\fR
+Override the built brick64-vmm executable.
+.SH REQUIREMENTS
+Linux, an unprivileged caller, /dev/kvm, a built BRICKS-64 supervisor, approved
+kernel and initrd artifacts, and a correctly prepared jail. No kernel is
+downloaded or built by this command.
+.SH EXIT STATUS
+.TP
+69
+Supervisor unavailable or not built.
+.TP
+2
+Invalid command-line arguments or filesystem inputs.
+.PP
+Otherwise, the exit status is returned by brick64-vmm.
