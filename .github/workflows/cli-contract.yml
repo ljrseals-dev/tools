@@ -1,0 +1,21 @@
+name: CLI contract
+on:
+  push:
+    branches:
+      - main
+      - upgrade/cli-hardening-phase-1
+  pull_request:
+    branches:
+      - main
+permissions:
+  contents: read
+jobs:
+  shell-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Validate POSIX shell syntax
+        run: make check
+      - name: Run CLI contract tests
+        run: make test

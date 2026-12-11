@@ -82,6 +82,10 @@ while [ $# -gt 0 ]; do
   INPUT_COUNT=$((INPUT_COUNT + 1))
   shift
 done
+if [ "$ALL" -eq 1 ] && [ "$INPUT_COUNT" -gt 0 ]; then
+  printf '%s: --all cannot be combined with source files\\n' "$PROG" >&2
+  exit 2
+fi
 if [ "$ALL" -eq 1 ]; then
   mkdir -p "$OUTDIR"
   write_examples
