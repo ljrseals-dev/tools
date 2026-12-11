@@ -23,14 +23,20 @@ C_OUT=$("$ROOT/bin/wasm-run" "$IMAGE" 2>&1) || fail "C VM execution failed: $C_O
 case "$C_OUT" in *"Output: 15"*"VM Halted."*) ;; *) fail "unexpected C VM trace: $C_OUT";; esac
 P_OUT=$("$ROOT/bin/wasm-eval" "$IMAGE" 2>&1) || fail "Python VM execution failed: $P_OUT"
 case "$P_OUT" in *"Output: 15"*"VM Halted."*) ;; *) fail "unexpected Python VM trace: $P_OUT";; esac
+PY_OUT=$("$ROOT/bin/wasm-run" --python "$IMAGE" 2>&1) || fail "wasm-run --python failed: $PY_OUT"
+case "$PY_OUT" in *"Output: 15"*"VM Halted."*) ;; *) fail "unexpected Python-selected trace: $PY_OUT";; esac
 R_OUT=$("$ROOT/bin/wasm-reference" "$IMAGE" 2>&1) || fail "differential reference failed: $R_OUT"
 case "$R_OUT" in *"MATCH"*) ;; *) fail "C/Python VM mismatch: $R_OUT";; esac
 ok "assembler, C VM, Python reference, and differential trace"
+success "$ROOT/bin/wasm-compile" --all --output "$TMP/all examples"
+[ -f "$TMP/all examples/example.bin" ] || fail "--all did not compile the available example"
+failure "$ROOT/bin/wasm-compile" --output "$TMP/invalid all" "$TMP/source program.asm" --all
+[ ! -e "$TMP/invalid all/source program.bin" ] || fail "invalid --all combination wrote a partial artifact"
 failure "$ROOT/bin/wasm-compile" --output "$TMP/output dir" "$TMP/source program.asm"
 failure "$ROOT/bin/wasm-run" "$TMP/missing.bin"
 failure "$ROOT/bin/wasm-run" --model model.bin "$IMAGE"
 failure "$ROOT/bin/wasm-compile" --args "hello world" "$TMP/source program.asm"
-ok "output collisions, missing images, and unsupported flags fail closed"
+ok "all-mode validation, output collisions, missing images, and unsupported flags"
 python3 - "$TMP" <<'PY'
 import pathlib, struct, sys, zlib
 root = pathlib.Path(sys.argv[1])
@@ -44,9 +50,13 @@ image("missing-halt.bin", bytes([0x01, 0x01]))
 image("stack-full.bin", bytes([0x01, 0x01]) * 256 + bytes([0x00]))
 image("stack-overflow.bin", bytes([0x01, 0x01]) * 257 + bytes([0x00]))
 PY
-for image in truncated-push.bin underflow.bin invalid-opcode.bin missing-halt.bin stack-full.bin stack-overflow.bin; do
+success "$ROOT/bin/wasm-run" "$TMP/stack-full.bin"
+success "$ROOT/bin/wasm-eval" "$TMP/stack-full.bin"
+for image in truncated-push.bin underflow.bin invalid-opcode.bin missing-halt.bin stack-overflow.bin; do
   failure "$ROOT/bin/wasm-run" "$TMP/$image"
   failure "$ROOT/bin/wasm-eval" "$TMP/$image"
+done
+for image in truncated-push.bin underflow.bin invalid-opcode.bin missing-halt.bin stack-full.bin stack-overflow.bin; do
   "$ROOT/bin/wasm-reference" "$TMP/$image" >/dev/null 2>&1 || fail "reference mismatch for $image"
 done
 ok "truncated instructions, underflow, invalid opcode, missing HALT, and stack boundaries"

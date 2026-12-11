@@ -40,17 +40,30 @@ compile_one() {
   rm -f "$tmp"
   printf '%s: assembled VMB1 image: %s\n' "$PROG" "$out" >&2
 }
+# First pass validates every option and discovers --all before any output is written.
+parse_options() {
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --help|-h) usage; exit 0 ;;
+      --version) printf '%s %s\n' "$PROG" "$VERSION"; exit 0 ;;
+      --output|-o)
+        [ $# -ge 2 ] && [ -n "$2" ] || { printf '%s: --output requires a directory\n' "$PROG" >&2; exit 2; }
+        OUTDIR=$2; shift 2 ;;
+      --args) printf '%s: --args is unsupported by VMB1 v1 (no argv instruction)\n' "$PROG" >&2; exit 2 ;;
+      --all) ALL=1; shift ;;
+      --) shift; break ;;
+      -*) printf '%s: unknown option: %s\n' "$PROG" "$1" >&2; exit 2 ;;
+      *) shift ;;
+    esac
+  done
+}
+parse_options "$@"
+# Second pass processes inputs only after the complete option set is known.
 while [ $# -gt 0 ]; do
   case "$1" in
-    --help|-h) usage; exit 0 ;;
-    --version) printf '%s %s\n' "$PROG" "$VERSION"; exit 0 ;;
-    --output|-o)
-      [ $# -ge 2 ] && [ -n "$2" ] || { printf '%s: --output requires a directory\n' "$PROG" >&2; exit 2; }
-      OUTDIR=$2; shift 2 ;;
-    --args)
-      printf '%s: --args is unsupported by VMB1 v1 (no argv instruction)\n' "$PROG" >&2
-      exit 2 ;;
-    --all) [ "$COUNT" -eq 0 ] || { printf '%s: --all cannot be combined with sources\n' "$PROG" >&2; exit 2; }; ALL=1; shift ;;
+    --output|-o) shift 2 ;;
+    --all) shift ;;
+    --args) exit 2 ;;
     --) shift; break ;;
     -*) printf '%s: unknown option: %s\n' "$PROG" "$1" >&2; exit 2 ;;
     *)
