@@ -43,7 +43,7 @@ The CLI never downloads code or models.
 
 ## Build and test
 
-    make check
+    make lint
     make
     make test
 

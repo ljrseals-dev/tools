@@ -22,16 +22,21 @@ jobs:
         with:
           python-version: "3.x"
       - name: Check shell and Python syntax
-        run: make check
+        run: make lint
       - name: Build backend and run upstream VM suite plus CLI integration
         run: make test
-      - name: Verify staged installation and uninstall safety
+      - name: Verify staged installation, installed execution, and uninstall safety
         run: |
           mkdir -p /tmp/tools-stage/usr/bin /tmp/tools-stage/usr/lib
           printf 'keep\n' > /tmp/tools-stage/usr/bin/unrelated
           make install DESTDIR=/tmp/tools-stage PREFIX=/usr
           test -x /tmp/tools-stage/usr/bin/wasm-run
           test -x /tmp/tools-stage/usr/lib/unix-cli-tools/embedded-suite/firmware_sim
+          printf 'PUSH 4\nPUSH 6\nADD\nPRINT\nHALT\n' > /tmp/tools-stage/program.asm
+          PATH="/tmp/tools-stage/usr/bin:$PATH" wasm-compile --output /tmp/tools-stage/out /tmp/tools-stage/program.asm
+          PATH="/tmp/tools-stage/usr/bin:$PATH" wasm-run /tmp/tools-stage/out/program.bin | grep 'Output: 10'
+          PATH="/tmp/tools-stage/usr/bin:$PATH" wasm-eval /tmp/tools-stage/out/program.bin | grep 'Output: 10'
+          PATH="/tmp/tools-stage/usr/bin:$PATH" wasm-reference /tmp/tools-stage/out/program.bin | grep 'MATCH'
           make uninstall DESTDIR=/tmp/tools-stage PREFIX=/usr
           test -f /tmp/tools-stage/usr/bin/unrelated
           test ! -e /tmp/tools-stage/usr/bin/wasm-run

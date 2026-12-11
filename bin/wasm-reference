@@ -5,6 +5,10 @@ PROG=${0##*/}
 VERSION=0.2.0
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 TOOLS_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
+if [ -f "$REF_VM" ]; then REF_VM=$TOOLS_ROOT/lib/vm_reference.py
+elif [ -f "$SCRIPT_DIR/../lib/unix-cli-tools/vm_reference.py" ]; then REF_VM=$SCRIPT_DIR/../lib/unix-cli-tools/vm_reference.py
+else printf '%s: Python reference VM not installed\n' "$PROG" >&2; exit 69
+fi
 usage() { printf 'Usage: %s image.bin ...\nCompare C VM and Python reference traces and exit statuses.\n' "$PROG"; }
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -32,7 +36,7 @@ while [ $# -gt 0 ]; do
   image=$1
   [ -f "$image" ] || { printf '%s: image not found: %s\n' "$PROG" "$image" >&2; exit 1; }
   if SIM_FLASH=$image "$SIM" >"$TMP/c.out" 2>&1; then c_status=0; else c_status=$?; fi
-  if python3 "$TOOLS_ROOT/lib/vm_reference.py" --quiet "$image" >"$TMP/py.out" 2>&1; then p_status=0; else p_status=$?; fi
+  if python3 "$REF_VM" --quiet "$image" >"$TMP/py.out" 2>&1; then p_status=0; else p_status=$?; fi
   grep -E '^(Output:|VM Halted\.|Unknown Opcode:|VM Error:)' "$TMP/c.out" >"$TMP/c.trace" || :
   grep -E '^(Output:|VM Halted\.|Unknown Opcode:|VM Error:)' "$TMP/py.out" >"$TMP/py.trace" || :
   if [ "$c_status" -eq "$p_status" ] && cmp -s "$TMP/c.trace" "$TMP/py.trace"; then
