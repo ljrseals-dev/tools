@@ -6,10 +6,17 @@ VERSION=0.2.0
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 TOOLS_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 usage() { printf 'Usage: %s image.bin ...\nEvaluate VMB1 v1 with the Python reference interpreter.\n' "$PROG"; }
-case "${1:-}" in --help|-h) usage; exit 0;; --version) printf '%s %s\n' "$PROG" "$VERSION"; exit 0;; esac
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --help|-h) usage; exit 0 ;;
+    --version) printf '%s %s\n' "$PROG" "$VERSION"; exit 0 ;;
+    --) shift; break ;;
+    -*) printf '%s: unknown option: %s\n' "$PROG" "$1" >&2; exit 2 ;;
+    *) break ;;
+  esac
+done
 COUNT=0
 while [ $# -gt 0 ]; do
-  case "$1" in --) shift; break;; -*) printf '%s: unknown option: %s\n' "$PROG" "$1" >&2; exit 2;; esac
   [ -f "$1" ] || { printf '%s: image not found: %s\n' "$PROG" "$1" >&2; exit 1; }
   python3 "$TOOLS_ROOT/lib/vm_reference.py" "$1"
   COUNT=$((COUNT + 1))

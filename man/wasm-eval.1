@@ -1,0 +1,20 @@
+.TH WASM-EVAL 1 "December 2026" "unix-cli-tools" "User Commands"
+.SH NAME
+wasm-eval \- evaluate a VMB1 image with the Python reference VM
+.SH SYNOPSIS
+.B wasm-eval
+\fIimage.bin\fR ...
+.SH DESCRIPTION
+Executes VMB1 v1 bytecode using the Python reference implementation. This is
+a separate implementation of the published VM contract, not a substitute
+for the C simulator.
+.SH EXIT STATUS
+.TP
+0
+HALT executed successfully.
+.TP
+2
+Invalid image or command-line usage.
+.TP
+3
+VM execution error.

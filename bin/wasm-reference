@@ -5,14 +5,22 @@ PROG=${0##*/}
 VERSION=0.2.0
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 TOOLS_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
+usage() { printf 'Usage: %s image.bin ...\nCompare C VM and Python reference traces and exit statuses.\n' "$PROG"; }
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --help|-h) usage; exit 0 ;;
+    --version) printf '%s %s\n' "$PROG" "$VERSION"; exit 0 ;;
+    --) shift; break ;;
+    -*) printf '%s: unknown option: %s\n' "$PROG" "$1" >&2; exit 2 ;;
+    *) break ;;
+  esac
+done
 if [ -n "${EMBEDDED_SUITE_DIR:-}" ]; then BACKEND=$EMBEDDED_SUITE_DIR
 elif [ -f "$TOOLS_ROOT/vendor/embedded-suite/Makefile" ]; then BACKEND=$TOOLS_ROOT/vendor/embedded-suite
 elif [ -f "$SCRIPT_DIR/../lib/unix-cli-tools/embedded-suite/firmware_sim" ]; then BACKEND=$SCRIPT_DIR/../lib/unix-cli-tools/embedded-suite
 else printf '%s\n' "$PROG: VMB1 backend unavailable; initialize the pinned backend submodule." >&2; exit 69
 fi
 SIM=$BACKEND/firmware_sim
-usage() { printf 'Usage: %s image.bin ...\nCompare C VM and Python reference traces and exit statuses.\n' "$PROG"; }
-case "${1:-}" in --help|-h) usage; exit 0;; --version) printf '%s %s\n' "$PROG" "$VERSION"; exit 0;; esac
 if [ ! -x "$SIM" ]; then
   [ -f "$BACKEND/Makefile" ] || { printf '%s: simulator binary unavailable\n' "$PROG" >&2; exit 69; }
   make -C "$BACKEND" firmware_sim
@@ -21,7 +29,6 @@ TMP=$(mktemp -d "${TMPDIR:-/tmp}/wasm-reference.XXXXXX") || exit 1
 trap 'rm -rf "$TMP"' 0 HUP INT TERM
 COUNT=0
 while [ $# -gt 0 ]; do
-  case "$1" in --) shift; break;; -*) printf '%s: unknown option: %s\n' "$PROG" "$1" >&2; exit 2;; esac
   image=$1
   [ -f "$image" ] || { printf '%s: image not found: %s\n' "$PROG" "$image" >&2; exit 1; }
   if SIM_FLASH=$image "$SIM" >"$TMP/c.out" 2>&1; then c_status=0; else c_status=$?; fi
