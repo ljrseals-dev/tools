@@ -1,9 +1,15 @@
 #!/usr/bin/env sh
 # Launch a BRICKS-64 Linux/KVM guest. This is not the Linux-in-WebAssembly path.
 set -eu
-PROG=\${0##*/}
+PROG=${0##*/}
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-VMM=\${BRICKS64_VMM:-$ROOT/build/bricks64/brick64-vmm}
+if [ -n "${BRICKS64_VMM:-}" ]; then
+  VMM=$BRICKS64_VMM
+elif [ -x "$ROOT/build/bricks64/brick64-vmm" ]; then
+  VMM=$ROOT/build/bricks64/brick64-vmm
+else
+  VMM=$(command -v brick64-vmm 2>/dev/null || true)
+fi
 CONFIG=
 JAIL_ROOT=
 CGROUP=
@@ -59,7 +65,7 @@ done
 if [ -n "$CGROUP" ]; then
   [ -d "$CGROUP" ] || die "cgroup directory must already exist"
 fi
-[ -x "$VMM" ] && [ -f "$VMM" ] || {
+[ -n "$VMM" ] && [ -x "$VMM" ] && [ -f "$VMM" ] || {
   printf '%s: BRICKS-64 supervisor not built: %s\n' "$PROG" "$VMM" >&2
   printf '%s\n' "Build it with: make bricks64-build BRICKS64_DIR=vendor/bricks64-microvm" >&2
   exit 69
