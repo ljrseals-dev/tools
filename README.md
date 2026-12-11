@@ -79,3 +79,24 @@ Five-Nines. Those are distinct systems with different execution contracts.
 
 No telemetry, package downloads, model downloads, remote execution, or automatic
 updates are performed.
+
+## Linux/KVM microVM backend (separate from unkernel)
+
+microvm-run is the BRICKS-64 Linux/KVM launcher. It does not change
+unkernel's Linux-in-WebAssembly contract and does not treat VMB1 as WASM.
+See docs/BRICKS64-INTEGRATION.md for the pinned upstream revision, build
+instructions, security boundaries and qualification limits.
+
+Build BRICKS-64 separately on Linux:
+
+    git clone https://github.com/ljrseals-dev/BRICKS-64-MicroVM.git vendor/bricks64-microvm
+    git -C vendor/bricks64-microVM checkout 904df4ac44fe8d106b5dbd9ceaf02acd034a7a07
+    make bricks64-build
+    make bricks64-test
+
+Launch only with operator-reviewed config, kernel/initrd artifacts and jail:
+
+    microvm-run --config /etc/brick64/guest.conf --jail-root /var/lib/brick64/jail
+
+The upstream kernel lock currently contains PIN_REQUIRED values, so this
+integration does not build kernels or claim a boot-qualified guest.
