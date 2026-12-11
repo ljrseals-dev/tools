@@ -1,0 +1,28 @@
+.TH WASM-RUN 1 "December 2026" "unix-cli-tools" "User Commands"
+.SH NAME
+wasm-run \- run a token file through the transformer VM (stub)
+.SH SYNOPSIS
+.B wasm-run
+[\fIoptions\fR] [\fItokenfile\fR ...]
+.SH DESCRIPTION
+.B wasm-run
+executes one or more programs that have been compiled to the token
+format used by the transformer VM.  The real tool builds or loads
+transformer weights and performs autoregressive inference; this package
+ships only a stub that accepts the same flags.
+.SH OPTIONS
+.TP
+.B --model \fIfile\fR
+Load specialised weights from the given file.
+.TP
+.B --python
+Force the pure-Python inference path.
+.TP
+.B --help
+Print a short usage message.
+.SH SEE ALSO
+.BR wasm-compile (1),
+.BR wasm-eval (1),
+.BR wasm-specialize (1)
+.SH NOTES
+This is a reference stub.  No real inference is performed.

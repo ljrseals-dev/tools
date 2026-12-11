@@ -1,0 +1,90 @@
+#!/usr/bin/env sh
+# wasm-run – run a token file through the (stub) transformer
+# Matches the public interface of transformer-vm's wasm-run.
+
+set -eu
+
+PROG=${0##*/}
+VERSION=0.1.0-stub
+
+usage() {
+	cat <<EOF
+Usage: $PROG [options] [tokenfile.txt ...]
+
+Run one or more programs through the transformer VM.
+
+Options:
+  --model FILE       Load specialised weights from FILE
+  --python           Force pure-Python inference path (stub)
+  --help             Show this help
+  --version          Show version
+
+If no token file is given the tool looks for files under data/ (or
+runs a built-in smoke set).
+
+This is a pure stub. No real inference is performed.
+EOF
+}
+
+MODEL=
+PYTHON=0
+FILES=
+
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--help|-h)
+			usage
+			exit 0
+			;;
+		--version)
+			echo "$PROG $VERSION"
+			exit 0
+			;;
+		--model)
+			MODEL=${2:-}
+			shift 2
+			;;
+		--python)
+			PYTHON=1
+			shift
+			;;
+		--)
+			shift
+			break
+			;;
+		-*)
+			echo "$PROG: unknown option: $1" >&2
+			exit 1
+			;;
+		*)
+			FILES="$FILES $1"
+			shift
+			;;
+	esac
+done
+
+while [ $# -gt 0 ]; do
+	FILES="$FILES $1"
+	shift
+done
+
+if [ -z "$FILES" ]; then
+	# Default smoke behaviour
+	echo "$PROG: no input files – running built-in smoke set" >&2
+	FILES="data/collatz.txt data/hello.txt"
+fi
+
+[ -n "$MODEL" ] && echo "$PROG: using model $MODEL" >&2
+[ "$PYTHON" -eq 1 ] && echo "$PROG: pure-Python path requested" >&2
+
+for f in $FILES; do
+	if [ ! -f "$f" ]; then
+		echo "$PROG: warning: $f not found (stub continues)" >&2
+	fi
+	echo "== running $f =="
+	echo "(stub) transformer executed successfully"
+	echo "tokens emitted: 42"
+	echo "halt"
+done
+
+exit 0

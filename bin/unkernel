@@ -1,0 +1,190 @@
+#!/usr/bin/env sh
+# unkernel – minimal CLI stub matching the public interface of npx unkernel
+# Classic Unix style: text in / text out, one job, no network by default.
+#
+# Exit codes (documented by the original project):
+#   0   power off
+#   1   halt or boot failure
+#   2   restart
+#   124 timeout
+#   253 kernel panic
+#   254 wasm trap
+#   255 fatal error
+
+set -eu
+
+PROG=${0##*/}
+VERSION=0.1.0-stub
+
+usage() {
+	cat <<EOF
+Usage: $PROG [options]
+
+Stub implementation of the unkernel CLI.
+Boots a (simulated) Linux environment and accepts the same public flags.
+
+Options:
+  --distro NAME          Distro image (alpine|debian) [default: alpine]
+  --disk IMAGE[:ro]      Boot from ext4 image (may be repeated)
+  --data FILE            Persistent /data disk
+  --mount HOST:GUEST[:ro]
+                         Bind-mount host directory into guest
+  --forward HOST:GUEST   Port forward (host:guest)
+  --mem MB               Guest memory in MiB [default: 512]
+  --cpus N               Number of virtual CPUs [default: 1]
+  --no-net               Disable networking
+  --timeout SEC          Kill after SEC seconds (exit 124)
+  --input STRING         Scripted input (supports {N} wait syntax)
+  --kernel FILE          Path to kernel.wasm (ignored by stub)
+  --display              Enable framebuffer (stub)
+  --sound                Enable sound (stub)
+  --help                 Show this help
+  --version              Show version
+
+Exit status:
+  0   power off
+  1   halt / boot failure
+  2   restart
+  124 timeout
+  253 kernel panic
+  254 wasm trap
+  255 fatal
+
+This is a pure stub. No real kernel is started and no network is used.
+EOF
+}
+
+# Defaults
+DISTRO=alpine
+MEM=512
+CPUS=1
+TIMEOUT=
+INPUT=
+NO_NET=0
+MOUNTS=
+FORWARDS=
+DISK=
+DATA=
+
+# Simple argument parser (no getopt dependency)
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--help|-h)
+			usage
+			exit 0
+			;;
+		--version)
+			echo "$PROG $VERSION"
+			exit 0
+			;;
+		--distro)
+			DISTRO=${2:-}
+			shift 2
+			;;
+		--disk)
+			DISK="${DISK} ${2:-}"
+			shift 2
+			;;
+		--data)
+			DATA=${2:-}
+			shift 2
+			;;
+		--mount)
+			MOUNTS="${MOUNTS} ${2:-}"
+			shift 2
+			;;
+		--forward)
+			FORWARDS="${FORWARDS} ${2:-}"
+			shift 2
+			;;
+		--mem)
+			MEM=${2:-512}
+			shift 2
+			;;
+		--cpus)
+			CPUS=${2:-1}
+			shift 2
+			;;
+		--timeout)
+			TIMEOUT=${2:-}
+			shift 2
+			;;
+		--input)
+			INPUT=${2:-}
+			shift 2
+			;;
+		--no-net)
+			NO_NET=1
+			shift
+			;;
+		--kernel|--display|--sound|--snapshot|--no-jit|--wasi|--restore|--gpu)
+			# Accepted but ignored by the stub
+			shift
+			# consume optional argument if present
+			case "${1:-}" in
+				-*|"") ;;
+				*) shift ;;
+			esac
+			;;
+		--)
+			shift
+			break
+			;;
+		-*)
+			echo "$PROG: unknown option: $1" >&2
+			exit 255
+			;;
+		*)
+			# positional kernel path or similar
+			shift
+			;;
+	esac
+done
+
+# --- Stub behaviour -------------------------------------------------------
+
+echo "$PROG: starting stub kernel (distro=$DISTRO mem=${MEM}M cpus=$CPUS)" >&2
+[ -n "$DISK" ]   && echo "$PROG: disk=$DISK" >&2
+[ -n "$DATA" ]   && echo "$PROG: data=$DATA" >&2
+[ -n "$MOUNTS" ] && echo "$PROG: mounts=$MOUNTS" >&2
+[ -n "$FORWARDS" ] && echo "$PROG: forwards=$FORWARDS" >&2
+[ "$NO_NET" -eq 1 ] && echo "$PROG: networking disabled" >&2
+
+# Simulate a very short boot
+echo "Linux unkernel 7.x-stub #1 SMP aarch64 GNU/Linux"
+echo ""
+echo "Welcome to Alpine Linux (stub)"
+echo "Kernel 7.x-stub on an aarch64 (simulated)"
+echo ""
+
+# Handle scripted input
+if [ -n "$INPUT" ]; then
+	# Very crude {N} wait support – just strip the markers
+	CMD=$(printf '%s' "$INPUT" | sed 's/{[0-9]*}//g')
+	printf '%s\n' "$CMD"
+	# Look for poweroff / reboot / halt to decide exit code
+	case "$CMD" in
+		*poweroff*|*halt*)
+			echo "$PROG: guest requested poweroff" >&2
+			exit 0
+			;;
+		*reboot*|*restart*)
+			echo "$PROG: guest requested restart" >&2
+			exit 2
+			;;
+	esac
+fi
+
+# Timeout handling (best-effort, pure shell)
+if [ -n "$TIMEOUT" ] && [ "$TIMEOUT" -gt 0 ] 2>/dev/null; then
+	# In a real implementation we would set an alarm.
+	# Here we just honour the documented exit code if the user asked for a short timeout.
+	if [ "$TIMEOUT" -le 2 ]; then
+		echo "$PROG: timeout after ${TIMEOUT}s" >&2
+		exit 124
+	fi
+fi
+
+# Interactive-ish stub: just exit cleanly
+echo "$PROG: stub session ended (no real shell)" >&2
+exit 0
