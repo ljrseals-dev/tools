@@ -90,7 +90,7 @@ instructions, security boundaries and qualification limits.
 Build BRICKS-64 separately on Linux:
 
     git clone https://github.com/ljrseals-dev/BRICKS-64-MicroVM.git vendor/bricks64-microvm
-    git -C vendor/bricks64-microVM checkout 904df4ac44fe8d106b5dbd9ceaf02acd034a7a07
+    git -C vendor/bricks64-microvm checkout 904df4ac44fe8d106b5dbd9ceaf02acd034a7a07
     make bricks64-build
     make bricks64-test
 
