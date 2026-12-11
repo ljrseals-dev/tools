@@ -2,7 +2,7 @@
 # CLI contract tests for the BRICKS-64 launcher; fake supervisor only verifies argv forwarding.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-TMP=$(mktemp -d "\${TMPDIR:-/tmp}/microvm-cli.XXXXXX")
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/microvm-cli.XXXXXX")
 trap 'rm -rf "$TMP"' 0 HUP INT TERM
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 ok() { printf 'ok: %s\n' "$*"; }
