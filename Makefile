@@ -1,45 +1,42 @@
 # unix-cli-tools Makefile
-# Classic Unix style: simple, no magic.
+# Portable make + POSIX shell. No implicit backend compilation.
 
-PREFIX  ?= /usr/local
-BINDIR  ?= $(PREFIX)/bin
-MANDIR  ?= $(PREFIX)/share/man/man1
+PREFIX ?= /usr/local
+BINDIR ?= $(PREFIX)/bin
+MANDIR ?= $(PREFIX)/share/man/man1
+DESTDIR ?=
 
 TOOLS = unkernel wasm-compile wasm-run wasm-eval wasm-build wasm-specialize wasm-reference
+SCRIPTS = $(addprefix bin/,$(TOOLS))
 
-.PHONY: all install uninstall test clean
+.PHONY: all check test install uninstall clean
 
-all:
-	@chmod +x bin/* 2>/dev/null || true
-	@echo "Tools are ready. Add bin/ to PATH or run 'make install'."
-	@echo "Note: on some filesystems use 'sh bin/TOOL' instead of './bin/TOOL'."
+all: check
+	@printf '%s\n' "CLI scripts passed POSIX shell syntax checks."
 
-install: all
-	install -d $(DESTDIR)$(BINDIR)
-	for t in $(TOOLS); do \
-		install -m 755 bin/$$t $(DESTDIR)$(BINDIR)/$$t; \
+check:
+	@set -eu; for script in $(SCRIPTS) tests/test-cli.sh; do \
+		sh -n "$$script"; \
 	done
-	@echo "Installed to $(DESTDIR)$(BINDIR)"
+	@printf '%s\n' "ok: POSIX shell syntax"
+
+test: check
+	@sh tests/test-cli.sh
+
+install: check
+	install -d "$(DESTDIR)$(BINDIR)"
+	@set -eu; for tool in $(TOOLS); do \
+		install -m 755 "bin/$$tool" "$(DESTDIR)$(BINDIR)/$$tool"; \
+	done
+	@printf 'Installed CLI stubs to %s\n' "$(DESTDIR)$(BINDIR)"
 
 uninstall:
-	for t in $(TOOLS); do \
-		rm -f $(DESTDIR)$(BINDIR)/$$t; \
+	@set -eu; for tool in $(TOOLS); do \
+		if [ -f "$(DESTDIR)$(BINDIR)/$$tool" ]; then \
+			rm -f "$(DESTDIR)$(BINDIR)/$$tool"; \
+		fi; \
 	done
-	@echo "Uninstalled"
-
-test:
-	@echo "== smoke tests =="
-	@sh bin/unkernel --help >/dev/null
-	@sh bin/wasm-compile --help >/dev/null
-	@sh bin/wasm-run --help >/dev/null
-	@sh bin/wasm-eval --help >/dev/null
-	@sh bin/wasm-build --help >/dev/null
-	@sh bin/wasm-specialize --help >/dev/null
-	@sh bin/wasm-reference --help >/dev/null
-	@echo "ok: help works"
-	@sh bin/unkernel --timeout 1 --input 'poweroff\n' >/dev/null
-	@echo "ok: unkernel stub exit"
-	@echo "All smoke tests passed."
+	@printf 'Removed known CLI names from %s (directory retained).\n' "$(DESTDIR)$(BINDIR)"
 
 clean:
-	@echo "Nothing to clean (pure scripts)."
+	@printf '%s\n' "Nothing to clean."

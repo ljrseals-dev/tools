@@ -1,72 +1,51 @@
 #!/usr/bin/env sh
-# wasm-specialize – First Futamura projection (stub)
-# Matches the public interface of transformer-vm's wasm-specialize.
-
+# wasm-specialize – placeholder artifact writer; no specialization occurs.
 set -eu
-
 PROG=${0##*/}
 VERSION=0.1.0-stub
-
-usage() {
-	cat <<EOF
-Usage: $PROG [options] tokenfile.txt
-
-Bake a single program into transformer weights (First Futamura
-projection). The resulting model no longer needs the program prefix.
-
-Options:
-  --save-weights=FILE   Write specialised weights to FILE
-  --help                Show this help
-  --version             Show version
-
-This is a pure stub. No real specialisation is performed.
-EOF
-}
-
 SAVE=
 TOKENFILE=
+usage() {
+  cat <<EOF
+Usage: $PROG [options] tokenfile.txt
 
+Options:
+  --save-weights=FILE  Write a clearly marked placeholder
+  --save-weights FILE  Write a clearly marked placeholder
+  --help               Show this help
+  --version            Show version
+
+This is a stub. No Futamura projection or model specialization is performed.
+EOF
+}
 while [ $# -gt 0 ]; do
-	case "$1" in
-		--help|-h)
-			usage
-			exit 0
-			;;
-		--version)
-			echo "$PROG $VERSION"
-			exit 0
-			;;
-		--save-weights=*)
-			SAVE=${1#--save-weights=}
-			shift
-			;;
-		--save-weights)
-			SAVE=${2:-}
-			shift 2
-			;;
-		-*)
-			echo "$PROG: unknown option: $1" >&2
-			exit 1
-			;;
-		*)
-			TOKENFILE=$1
-			shift
-			break
-			;;
-	esac
+  case "$1" in
+    --help|-h) usage; exit 0 ;;
+    --version) printf '%s %s\n' "$PROG" "$VERSION"; exit 0 ;;
+    --save-weights=*) SAVE=${1#--save-weights=}; shift ;;
+    --save-weights)
+      [ $# -ge 2 ] && [ -n "$2" ] || { printf '%s: --save-weights requires a path\n' "$PROG" >&2; exit 2; }
+      SAVE=$2; shift 2 ;;
+    --) shift; break ;;
+    -*) printf '%s: unknown option: %s\n' "$PROG" "$1" >&2; exit 2 ;;
+    *)
+      [ -z "$TOKENFILE" ] || { printf '%s: exactly one input file is supported\n' "$PROG" >&2; exit 2; }
+      TOKENFILE=$1; shift ;;
+  esac
 done
-
-if [ -z "$TOKENFILE" ]; then
-	echo "$PROG: token file required" >&2
-	exit 1
-fi
-
-if [ -z "$SAVE" ]; then
-	base=${TOKENFILE##*/}
-	name=${base%.*}
-	SAVE="${name}.bin"
-fi
-
-printf 'STUB-SPECIALIZED\nsource=%s\n' "$TOKENFILE" > "$SAVE"
-echo "$PROG: specialised weights written to $SAVE" >&2
-exit 0
+while [ $# -gt 0 ]; do
+  [ -z "$TOKENFILE" ] || { printf '%s: exactly one input file is supported\n' "$PROG" >&2; exit 2; }
+  TOKENFILE=$1; shift
+done
+[ -n "$TOKENFILE" ] || { printf '%s: token file required\n' "$PROG" >&2; exit 2; }
+[ -f "$TOKENFILE" ] || { printf '%s: input file not found: %s\n' "$PROG" "$TOKENFILE" >&2; exit 1; }
+if [ -z "$SAVE" ]; then base=${TOKENFILE##*/}; name=${base%.*}; SAVE=$name.bin; fi
+if [ -e "$SAVE" ]; then printf '%s: refusing to overwrite existing path: %s\n' "$PROG" "$SAVE" >&2; exit 1; fi
+dir=${SAVE%/*}
+[ "$dir" = "$SAVE" ] && dir=.
+[ -d "$dir" ] || { printf '%s: output directory does not exist: %s\n' "$PROG" "$dir" >&2; exit 1; }
+(umask 077; set -C; printf 'STUB-SPECIALIZED\nsource=%s\n' "$TOKENFILE" > "$SAVE") || {
+  printf '%s: could not create output without overwriting: %s\n' "$PROG" "$SAVE" >&2
+  exit 1
+}
+printf '%s: wrote placeholder (not specialized weights) to %s\n' "$PROG" "$SAVE" >&2

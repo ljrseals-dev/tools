@@ -1,83 +1,48 @@
 #!/usr/bin/env sh
-# wasm-eval – exact graph evaluator (reference implementation stub)
-# Matches the public interface of transformer-vm's wasm-eval.
-
+# wasm-eval – CLI-compatible exact-evaluator stub; no evaluation is claimed.
 set -eu
-
 PROG=${0##*/}
 VERSION=0.1.0-stub
-
 usage() {
-	cat <<EOF
+  cat <<EOF
 Usage: $PROG [options] [tokenfile.txt ...]
 
-Evaluate programs with the exact graph evaluator (no floating-point
-weights). Useful as a correctness reference.
-
 Options:
-  --nohull           Disable hull attention (brute-force)
-  --regen            Regenerate reference files
+  --nohull           Disable hull attention (stub metadata only)
+  --regen            Request reference regeneration (stub metadata only)
   --help             Show this help
   --version          Show version
 
-This is a pure stub. No real evaluation is performed.
+This is a stub. No graph evaluation is performed.
 EOF
 }
-
 NOHULL=0
 REGEN=0
-FILES=
-
+INPUT_COUNT=0
 while [ $# -gt 0 ]; do
-	case "$1" in
-		--help|-h)
-			usage
-			exit 0
-			;;
-		--version)
-			echo "$PROG $VERSION"
-			exit 0
-			;;
-		--nohull)
-			NOHULL=1
-			shift
-			;;
-		--regen)
-			REGEN=1
-			shift
-			;;
-		--)
-			shift
-			break
-			;;
-		-*)
-			echo "$PROG: unknown option: $1" >&2
-			exit 1
-			;;
-		*)
-			FILES="$FILES $1"
-			shift
-			;;
-	esac
+  case "$1" in
+    --help|-h) usage; exit 0 ;;
+    --version) printf '%s %s\n' "$PROG" "$VERSION"; exit 0 ;;
+    --nohull) NOHULL=1; shift ;;
+    --regen) REGEN=1; shift ;;
+    --) shift; break ;;
+    -*) printf '%s: unknown option: %s\n' "$PROG" "$1" >&2; exit 2 ;;
+    *)
+      if [ ! -f "$1" ]; then printf '%s: input file not found: %s\n' "$PROG" "$1" >&2; exit 1; fi
+      INPUT_COUNT=$((INPUT_COUNT + 1))
+      printf '== stub evaluation input: %s ==\n' "$1"
+      printf '%s\n' '(stub) no graph evaluation performed'
+      shift ;;
+  esac
 done
-
 while [ $# -gt 0 ]; do
-	FILES="$FILES $1"
-	shift
+  if [ ! -f "$1" ]; then printf '%s: input file not found: %s\n' "$PROG" "$1" >&2; exit 1; fi
+  INPUT_COUNT=$((INPUT_COUNT + 1))
+  printf '== stub evaluation input: %s ==\n' "$1"
+  printf '%s\n' '(stub) no graph evaluation performed'
+  shift
 done
-
-[ "$NOHULL" -eq 1 ] && echo "$PROG: hull attention disabled" >&2
-[ "$REGEN"  -eq 1 ] && echo "$PROG: regenerating reference files" >&2
-
-if [ -z "$FILES" ]; then
-	echo "$PROG: evaluating default set (stub)" >&2
-	FILES="data/collatz.txt"
-fi
-
-for f in $FILES; do
-	echo "== eval $f =="
-	echo "(stub) exact graph evaluation completed"
-	echo "result: halt"
-done
-
+[ "$NOHULL" -eq 0 ] || printf '%s\n' "$PROG: --nohull recorded (stub)" >&2
+[ "$REGEN" -eq 0 ] || printf '%s\n' "$PROG: --regen recorded (stub)" >&2
+[ "$INPUT_COUNT" -gt 0 ] || printf '%s\n' "$PROG: no input files; no evaluation performed" >&2
 exit 0

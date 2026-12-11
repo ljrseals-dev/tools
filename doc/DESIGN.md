@@ -1,44 +1,35 @@
 # Design notes
 
-## Goals
+## Phase 1 contract
 
-- Reproduce only the *public command-line interfaces*.
-- Stay faithful to classic Unix philosophy (small, composable, text-oriented).
-- Zero network, zero telemetry, zero hidden behaviour.
-- Pure POSIX shell (or minimal Python if absolutely required).
-- Easy to replace each tool with a real backend later.
+This repository provides POSIX-shell command-line compatibility stubs. A successful stub invocation means only that its arguments were accepted; it must never be reported as real compilation, inference, VM execution, graph evaluation, kernel boot, or weight generation.
 
-## What is intentionally missing
+## Boundaries
 
-- Real Linux kernel / WASM module
-- Real transformer weights or inference engine
-- Any form of package download or caching
-- Telemetry, analytics, or phone-home code
+- bin/ contains public command wrappers and argument contracts.
+- Real compiler, VM, evaluator, kernel, and model backends are not present here.
+- A future backend must be explicitly configured and propagate its real exit status.
+- 5-Senses owns authoritative VM instruction semantics and correctness tests.
+- Five-Nines may supply independent reference evaluation only through a separately validated adapter. Neither dependency is assumed to exist here.
+- No implicit network, package downloads, telemetry, or remote execution.
 
-## Interface fidelity
+## Shell and filesystem rules
 
-### unkernel
+- Scripts use /bin/sh semantics and set -eu; Bash-only syntax is not allowed.
+- Preserve each command-line argument as one argument.
+- Missing explicit input files and unsupported options fail with non-zero status.
+- Output-producing commands must not silently overwrite existing files.
+- Diagnostics go to stderr; data/results go to stdout.
+- Installation is staged under DESTDIR and removes only known tool names.
+- make check performs syntax validation; make test runs local contract tests.
 
-The original CLI accepts a rich set of options for disks, mounts, port
-forwards, scripted input and timeouts.  The stub parses the same options,
-prints diagnostic messages to stderr, and exits with the documented status
-codes.  Scripted `--input` recognises `poweroff` / `reboot` so that simple
-automation scripts behave as expected.
+## Exit-status policy
 
-### transformer-vm family
+- 0: requested stub interface operation accepted; no real engine work implied.
+- 1: input or filesystem operation failed.
+- 2: invalid command-line usage.
+- Existing unkernel documented guest status codes remain separate and are not redefined by this phase.
 
-The six commands (`wasm-compile`, `wasm-run`, `wasm-eval`, `wasm-build`,
-`wasm-specialize`, `wasm-reference`) accept the flags shown in the upstream
-README.  They create the expected output files (token files, weight stubs,
-reference traces) so that pipelines continue to work.
+## Next integration gate
 
-## Extensibility
-
-Each tool is a single short shell script.  To turn a stub into a real
-implementation it is sufficient to:
-
-1. Keep the argument parsing block.
-2. Replace the body with a call to the real engine (or a C/Python library).
-3. Preserve the documented exit codes and stdout/stderr conventions.
-
-No common library or framework is required.
+Before connecting a real engine, define a versioned token format, arithmetic semantics, malformed-instruction behavior, stack limits, deterministic output, and explicit backend identity. VM correctness must pass independently before any CLI wrapper may claim execution.

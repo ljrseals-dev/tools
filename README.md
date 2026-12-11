@@ -1,105 +1,52 @@
 # unix-cli-tools
 
-Minimal, pure command-line reimplementations of the essential public interfaces of:
+Minimal POSIX-shell command-line compatibility stubs for the public interfaces of unkernel and the transformer-vm command family.
 
-1. **unkernel** CLI (`npx unkernel` style)
-2. **transformer-vm** tools (`wasm-run`, `wasm-compile`, `wasm-eval`, `wasm-build`, `wasm-specialize`, `wasm-reference`)
+**These commands are stubs, not execution engines.** They do not boot a kernel, compile source code, run a VM, perform graph evaluation, infer with weights, or build real model weights. A zero exit status means only that the stub accepted the request.
 
-These are **stubs / reference implementations**. They demonstrate the expected command-line behaviour, argument parsing, exit codes, and text output so that real backends can later be dropped in. They follow classic Unix philosophy:
+## Commands
 
-- Do one thing well
-- Text in / text out
-- Easy to pipe and script
-- No telemetry, no analytics, no network calls by default
-- No hidden behaviour
-- Prefer pure POSIX shell or minimal Python
+- unkernel
+- wasm-compile
+- wasm-run
+- wasm-eval
+- wasm-build
+- wasm-specialize
+- wasm-reference
 
 ## Layout
 
-```
-unix-cli-tools/
-├── bin/                 # Installable scripts (the tools)
-├── man/                 # Short man-page style docs
-├── src/                 # Optional C helpers (none required for basic use)
-├── doc/                 # Design notes
-├── Makefile             # install / uninstall / test
-└── README.md
-```
+- bin/: command wrappers
+- tests/: local CLI contract tests
+- doc/: architecture and integration boundaries
+- man/: concise manual pages
+- Makefile: check, test, staged install, and uninstall
+
+There is currently no src/ backend in this repository. Do not infer a real compiler, VM, evaluator, kernel, or model implementation from the CLI names.
 
 ## Quick start
 
-```sh
-# Make tools executable and put them on PATH for this session
-make
-export PATH="$(pwd)/bin:$PATH"
+    make check
+    make test
+    PATH="$(pwd)/bin:$PATH"
+    export PATH
+    wasm-run --help
 
-# unkernel-style
-unkernel --help
-unkernel --distro alpine --timeout 5 --input 'uname -a\npoweroff\n'
+## Build and install
 
-# transformer-vm style
-wasm-compile --help
-wasm-run --help
-wasm-eval --help
-wasm-build --help
-wasm-specialize --help
-wasm-reference --help
-```
+    make check
+    make test
+    make install PREFIX=/usr/local
+    make uninstall PREFIX=/usr/local
 
-## Building / installing
+For package staging, use make install DESTDIR=/path/to/stage PREFIX=/usr.
 
-```sh
-make                # make scripts executable
-make install        # install into /usr/local/bin (or PREFIX=...)
-make uninstall
-make test           # run basic smoke tests
-```
+make check validates POSIX-shell syntax. make test exercises CLI contracts using temporary files. No compiler or network access is required.
 
-No compilation is required for the default pure-shell/Python tools.
+## Integration policy
 
-## Tools overview
-
-### unkernel family
-
-| Tool       | Purpose                                      |
-|------------|----------------------------------------------|
-| `unkernel` | Boot a (stub) Linux-in-WASM environment      |
-
-Key options mirror the real CLI: `--distro`, `--disk`, `--data`, `--mount`, `--forward`, `--timeout`, `--input`, `--mem`, `--no-net`, `--cpus`, `--help`.
-
-Exit codes follow the documented convention:
-- 0  power off
-- 1  halt / boot failure
-- 2  restart
-- 124 timeout
-- 253 kernel panic (stub never produces this)
-- 254 wasm trap (stub never produces this)
-- 255 fatal
-
-### transformer-vm family
-
-| Tool              | Purpose                                              |
-|-------------------|------------------------------------------------------|
-| `wasm-compile`    | Compile C / WASM sources to token files              |
-| `wasm-run`        | Run a token file through the (stub) transformer      |
-| `wasm-eval`       | Exact graph evaluator (reference)                    |
-| `wasm-build`      | Build universal transformer weights                  |
-| `wasm-specialize` | First Futamura projection (bake program into weights)|
-| `wasm-reference`  | Generate reference token traces from native WASM     |
-
-All tools accept `--help` and produce machine-readable text on stdout/stderr.
-
-## Philosophy
-
-These tools intentionally do almost nothing. Their job is to:
-
-1. Accept the same flags and arguments as the original projects.
-2. Emit clear, predictable text.
-3. Exit with the documented status codes.
-4. Be trivial to replace with real implementations later.
-
-They contain no network code, no telemetry, and no hidden side-effects.
+5-Senses remains the authority for VM instruction semantics. Five-Nines may be connected as an independent reference evaluator only after its input/output contract is specified and tested. These wrappers must not claim backend execution until a real backend is present, identified, and its exit status and outputs are verified.
 
 ## License
 
-MIT (or public domain – choose what you need).
+MIT. See LICENSE.

@@ -1,90 +1,50 @@
 #!/usr/bin/env sh
-# wasm-run – run a token file through the (stub) transformer
-# Matches the public interface of transformer-vm's wasm-run.
-
+# wasm-run – CLI-compatible execution stub; never claims real inference.
 set -eu
-
 PROG=${0##*/}
 VERSION=0.1.0-stub
-
 usage() {
-	cat <<EOF
+  cat <<EOF
 Usage: $PROG [options] [tokenfile.txt ...]
 
-Run one or more programs through the transformer VM.
-
 Options:
-  --model FILE       Load specialised weights from FILE
-  --python           Force pure-Python inference path (stub)
+  --model FILE       Select model metadata (stub only)
+  --python           Request the Python backend (stub only)
   --help             Show this help
   --version          Show version
 
-If no token file is given the tool looks for files under data/ (or
-runs a built-in smoke set).
-
-This is a pure stub. No real inference is performed.
+This is a stub. No inference or VM execution is performed.
 EOF
 }
-
 MODEL=
 PYTHON=0
-FILES=
-
+INPUT_COUNT=0
 while [ $# -gt 0 ]; do
-	case "$1" in
-		--help|-h)
-			usage
-			exit 0
-			;;
-		--version)
-			echo "$PROG $VERSION"
-			exit 0
-			;;
-		--model)
-			MODEL=${2:-}
-			shift 2
-			;;
-		--python)
-			PYTHON=1
-			shift
-			;;
-		--)
-			shift
-			break
-			;;
-		-*)
-			echo "$PROG: unknown option: $1" >&2
-			exit 1
-			;;
-		*)
-			FILES="$FILES $1"
-			shift
-			;;
-	esac
+  case "$1" in
+    --help|-h) usage; exit 0 ;;
+    --version) printf '%s %s\n' "$PROG" "$VERSION"; exit 0 ;;
+    --model)
+      [ $# -ge 2 ] && [ -n "$2" ] || { printf '%s: --model requires a file argument\n' "$PROG" >&2; exit 2; }
+      MODEL=$2; shift 2 ;;
+    --python) PYTHON=1; shift ;;
+    --) shift; break ;;
+    -*) printf '%s: unknown option: %s\n' "$PROG" "$1" >&2; exit 2 ;;
+    *)
+      if [ ! -f "$1" ]; then printf '%s: input file not found: %s\n' "$PROG" "$1" >&2; exit 1; fi
+      INPUT_COUNT=$((INPUT_COUNT + 1))
+      printf '== stub input: %s ==\n' "$1"
+      printf '%s\n' '(stub) no transformer execution performed'
+      shift ;;
+  esac
 done
-
 while [ $# -gt 0 ]; do
-	FILES="$FILES $1"
-	shift
+  if [ ! -f "$1" ]; then printf '%s: input file not found: %s\n' "$PROG" "$1" >&2; exit 1; fi
+  INPUT_COUNT=$((INPUT_COUNT + 1))
+  printf '== stub input: %s ==\n' "$1"
+  printf '%s\n' '(stub) no transformer execution performed'
+  shift
 done
-
-if [ -z "$FILES" ]; then
-	# Default smoke behaviour
-	echo "$PROG: no input files – running built-in smoke set" >&2
-	FILES="data/collatz.txt data/hello.txt"
-fi
-
-[ -n "$MODEL" ] && echo "$PROG: using model $MODEL" >&2
-[ "$PYTHON" -eq 1 ] && echo "$PROG: pure-Python path requested" >&2
-
-for f in $FILES; do
-	if [ ! -f "$f" ]; then
-		echo "$PROG: warning: $f not found (stub continues)" >&2
-	fi
-	echo "== running $f =="
-	echo "(stub) transformer executed successfully"
-	echo "tokens emitted: 42"
-	echo "halt"
-done
-
+[ -z "$MODEL" ] || printf '%s: model selection recorded (stub): %s\n' "$PROG" "$MODEL" >&2
+[ "$PYTHON" -eq 0 ] || printf '%s\n' "$PROG: Python backend requested (stub)" >&2
+[ "$INPUT_COUNT" -gt 0 ] || printf '%s\n' "$PROG: no input files; no execution performed" >&2
 exit 0
