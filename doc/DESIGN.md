@@ -1,35 +1,52 @@
-# Design notes
+# Design and integration contract
 
-## Phase 1 contract
+## Supported backend
 
-This repository provides POSIX-shell command-line compatibility stubs. A successful stub invocation means only that its arguments were accepted; it must never be reported as real compilation, inference, VM execution, graph evaluation, kernel boot, or weight generation.
+The only executable backend in this repository is the pinned Embedded Suite
+VMB1 stack VM, checked out at 9afeeb3963ed2d4d07a8cea15dcee9bf89a6b420. The CLI names are historical.
+VMB1 is a custom bytecode format, not WebAssembly.
 
-## Boundaries
+## Command ownership
 
-- bin/ contains public command wrappers and argument contracts.
-- Real compiler, VM, evaluator, kernel, and model backends are not present here.
-- A future backend must be explicitly configured and propagate its real exit status.
-- 5-Senses owns authoritative VM instruction semantics and correctness tests.
-- Five-Nines may supply independent reference evaluation only through a separately validated adapter. Neither dependency is assumed to exist here.
-- No implicit network, package downloads, telemetry, or remote execution.
+- `wasm-compile`: delegates assembly and VMB1 image creation to the pinned
+  `host/compiler.py`.
+- `wasm-run`: delegates execution to the pinned C firmware simulator.
+- `wasm-eval`: executes the same published VMB1 v1 semantics in a Python
+  reference implementation.
+- `wasm-reference`: compares VM output and exit status from the C simulator
+  with the Python reference implementation.
+- `unkernel`, `wasm-build`, and `wasm-specialize`: fail closed with status 69
+  until their actual backends are supplied.
 
-## Shell and filesystem rules
+## VM v1 semantics
 
-- Scripts use /bin/sh semantics and set -eu; Bash-only syntax is not allowed.
-- Preserve each command-line argument as one argument.
-- Missing explicit input files and unsupported options fail with non-zero status.
-- Output-producing commands must not silently overwrite existing files.
-- Diagnostics go to stderr; data/results go to stdout.
-- Installation is staged under DESTDIR and removes only known tool names.
-- make check performs syntax validation; make test runs local contract tests.
+The normative contract is `vendor/embedded-suite/docs/VM-SPEC.md`.
+The reference implementation checks VMB1 magic, version, payload length,
+CRC-32, opcode validity, stack bounds, immediate availability, arithmetic
+overflow, and explicit HALT termination.
 
-## Exit-status policy
+ADD uses signed 32-bit operands and a signed 64-bit intermediate. Overflow
+raises an error without mutating the two operand cells or stack pointer.
+PUSH zero-extends its unsigned byte operand. PRINT is non-destructive.
 
-- 0: requested stub interface operation accepted; no real engine work implied.
-- 1: input or filesystem operation failed.
-- 2: invalid command-line usage.
-- Existing unkernel documented guest status codes remain separate and are not redefined by this phase.
+## Filesystem and process safety
 
-## Next integration gate
+- Preserve each argument as one argument; no whitespace-delimited path lists.
+- Never overwrite compiler outputs.
+- Use a temporary output in the destination directory, then link it into place
+  without clobbering an existing target.
+- No shell command strings are evaluated.
+- The C simulator receives the input image only through SIM_FLASH.
+- No network, downloads, telemetry, or implicit provider fallback.
 
-Before connecting a real engine, define a versioned token format, arithmetic semantics, malformed-instruction behavior, stack limits, deterministic output, and explicit backend identity. VM correctness must pass independently before any CLI wrapper may claim execution.
+## Installation
+
+The Makefile builds the pinned backend and installs the simulator, assembler,
+Python reference evaluator, and command wrappers under BINDIR/LIBDIR.
+Uninstall removes only known installed paths and retains unrelated files.
+
+## Qualification limits
+
+Host C simulator and reference-evaluator parity do not qualify physical
+microcontroller hardware. No Linux kernel, real WASM runtime, model trainer,
+transformer inference engine, or model-specialization backend is included.

@@ -1,38 +1,10 @@
 #!/usr/bin/env sh
-# wasm-build – placeholder artifact writer; does not build model weights.
 set -eu
 PROG=${0##*/}
-VERSION=0.1.0-stub
-OUT=weights/universal.bin
-usage() {
-  cat <<EOF
-Usage: $PROG [options]
-
-Options:
-  --output FILE  Write a clearly marked placeholder [default: $OUT]
-  --help         Show this help
-  --version      Show version
-
-This is a stub. No model or transformer weights are built.
-EOF
-}
-while [ $# -gt 0 ]; do
-  case "$1" in
-    --help|-h) usage; exit 0 ;;
-    --version) printf '%s %s\n' "$PROG" "$VERSION"; exit 0 ;;
-    --output|-o)
-      [ $# -ge 2 ] && [ -n "$2" ] || { printf '%s: --output requires a path\n' "$PROG" >&2; exit 2; }
-      OUT=$2; shift 2 ;;
-    -*) printf '%s: unknown option: %s\n' "$PROG" "$1" >&2; exit 2 ;;
-    *) printf '%s: unexpected argument: %s\n' "$PROG" "$1" >&2; exit 2 ;;
-  esac
-done
-if [ -e "$OUT" ]; then printf '%s: refusing to overwrite existing path: %s\n' "$PROG" "$OUT" >&2; exit 1; fi
-dir=${OUT%/*}
-[ "$dir" = "$OUT" ] && dir=.
-[ -d "$dir" ] || { printf '%s: output directory does not exist: %s\n' "$PROG" "$dir" >&2; exit 1; }
-(umask 077; set -C; printf 'STUB-WEIGHTS\n' > "$OUT") || {
-  printf '%s: could not create output without overwriting: %s\n' "$PROG" "$OUT" >&2
-  exit 1
-}
-printf '%s: wrote placeholder (not model weights) to %s\n' "$PROG" "$OUT" >&2
+case "${1:-}" in --help|-h)
+  printf 'Usage: %s [options]\n\nNo transformer/model weight-training backend is included.\n' "$PROG"
+  exit 0 ;;
+--version) printf '%s 0.2.0\n' "$PROG"; exit 0 ;;
+esac
+printf '%s: unavailable: no model weight-training backend is included; no output was created.\n' "$PROG" >&2
+exit 69

@@ -1,4 +1,4 @@
-name: CLI contract
+name: CLI and VMB1 integration
 on:
   push:
     branches:
@@ -10,12 +10,28 @@ on:
 permissions:
   contents: read
 jobs:
-  shell-contract:
+  host-integration:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out source
+      - name: Check out tools and pinned backend
         uses: actions/checkout@v4
-      - name: Validate POSIX shell syntax
+        with:
+          submodules: recursive
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Check shell and Python syntax
         run: make check
-      - name: Run CLI contract tests
+      - name: Build backend and run upstream VM suite plus CLI integration
         run: make test
+      - name: Verify staged installation and uninstall safety
+        run: |
+          mkdir -p /tmp/tools-stage/usr/bin /tmp/tools-stage/usr/lib
+          printf 'keep\n' > /tmp/tools-stage/usr/bin/unrelated
+          make install DESTDIR=/tmp/tools-stage PREFIX=/usr
+          test -x /tmp/tools-stage/usr/bin/wasm-run
+          test -x /tmp/tools-stage/usr/lib/unix-cli-tools/embedded-suite/firmware_sim
+          make uninstall DESTDIR=/tmp/tools-stage PREFIX=/usr
+          test -f /tmp/tools-stage/usr/bin/unrelated
+          test ! -e /tmp/tools-stage/usr/bin/wasm-run

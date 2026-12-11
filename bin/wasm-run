@@ -1,50 +1,54 @@
 #!/usr/bin/env sh
-# wasm-run – CLI-compatible execution stub; never claims real inference.
+# Execute VMB1 images using the pinned Embedded Suite C simulator.
 set -eu
 PROG=${0##*/}
-VERSION=0.1.0-stub
+VERSION=0.2.0
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+TOOLS_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
+if [ -n "${EMBEDDED_SUITE_DIR:-}" ]; then BACKEND=$EMBEDDED_SUITE_DIR
+elif [ -f "$TOOLS_ROOT/vendor/embedded-suite/Makefile" ]; then BACKEND=$TOOLS_ROOT/vendor/embedded-suite
+elif [ -f "$SCRIPT_DIR/../lib/unix-cli-tools/embedded-suite/firmware_sim" ]; then BACKEND=$SCRIPT_DIR/../lib/unix-cli-tools/embedded-suite
+else printf '%s\n' "$PROG: VMB1 backend unavailable; initialize the pinned backend submodule." >&2; exit 69
+fi
+SIM=$BACKEND/firmware_sim
 usage() {
   cat <<EOF
-Usage: $PROG [options] [tokenfile.txt ...]
+Usage: $PROG [--python] image.bin ...
 
-Options:
-  --model FILE       Select model metadata (stub only)
-  --python           Request the Python backend (stub only)
-  --help             Show this help
-  --version          Show version
-
-This is a stub. No inference or VM execution is performed.
+Execute VMB1 images. The default is the Embedded Suite C simulator.
+--python selects the independent Python reference implementation.
+The legacy --model option is unsupported by this stack VM.
 EOF
 }
-MODEL=
 PYTHON=0
-INPUT_COUNT=0
+FILES=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --help|-h) usage; exit 0 ;;
     --version) printf '%s %s\n' "$PROG" "$VERSION"; exit 0 ;;
-    --model)
-      [ $# -ge 2 ] && [ -n "$2" ] || { printf '%s: --model requires a file argument\n' "$PROG" >&2; exit 2; }
-      MODEL=$2; shift 2 ;;
     --python) PYTHON=1; shift ;;
+    --model) printf '%s: --model is not supported by the VMB1 stack VM\n' "$PROG" >&2; exit 2 ;;
     --) shift; break ;;
     -*) printf '%s: unknown option: %s\n' "$PROG" "$1" >&2; exit 2 ;;
-    *)
-      if [ ! -f "$1" ]; then printf '%s: input file not found: %s\n' "$PROG" "$1" >&2; exit 1; fi
-      INPUT_COUNT=$((INPUT_COUNT + 1))
-      printf '== stub input: %s ==\n' "$1"
-      printf '%s\n' '(stub) no transformer execution performed'
-      shift ;;
+    *) break ;;
   esac
 done
+if [ "$PYTHON" -eq 0 ]; then
+  if [ ! -x "$SIM" ]; then
+    [ -f "$BACKEND/Makefile" ] || { printf '%s: simulator binary unavailable: %s\n' "$PROG" "$SIM" >&2; exit 69; }
+    make -C "$BACKEND" firmware_sim
+  fi
+fi
 while [ $# -gt 0 ]; do
-  if [ ! -f "$1" ]; then printf '%s: input file not found: %s\n' "$PROG" "$1" >&2; exit 1; fi
-  INPUT_COUNT=$((INPUT_COUNT + 1))
-  printf '== stub input: %s ==\n' "$1"
-  printf '%s\n' '(stub) no transformer execution performed'
+  image=$1
+  [ -f "$image" ] || { printf '%s: image not found: %s\n' "$PROG" "$image" >&2; exit 1; }
+  if [ "$PYTHON" -eq 1 ]; then
+    python3 "$TOOLS_ROOT/lib/vm_reference.py" "$image"
+  else
+    printf '== VMB1 C VM: %s ==\n' "$image"
+    SIM_FLASH=$image "$SIM"
+  fi
+  FILES=$((FILES + 1))
   shift
 done
-[ -z "$MODEL" ] || printf '%s: model selection recorded (stub): %s\n' "$PROG" "$MODEL" >&2
-[ "$PYTHON" -eq 0 ] || printf '%s\n' "$PROG: Python backend requested (stub)" >&2
-[ "$INPUT_COUNT" -gt 0 ] || printf '%s\n' "$PROG: no input files; no execution performed" >&2
-exit 0
+[ "$FILES" -gt 0 ] || { printf '%s: image file required\n' "$PROG" >&2; exit 2; }
