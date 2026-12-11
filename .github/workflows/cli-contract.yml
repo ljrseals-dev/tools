@@ -1,9 +1,10 @@
-name: CLI and VMB1 integration
+name: CLI, VMB1, and BRICKS-64 integration
 on:
   push:
     branches:
       - main
       - upgrade/cli-hardening-phase-1
+      - feature/bricks64-microvm-backend
   pull_request:
     branches:
       - main
@@ -13,10 +14,18 @@ jobs:
   host-integration:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out tools and pinned backend
+      - name: Check out tools and pinned VMB1 backend
         uses: actions/checkout@v4
         with:
           submodules: recursive
+      - name: Check out pinned BRICKS-64 backend
+        uses: actions/checkout@v4
+        with:
+          repository: ljrseals-dev/BRICKS-64-MicroVM
+          ref: 904df4ac44fe8d106b5dbd9ceaf02acd034a7a07
+          path: vendor/bricks64-microvm
+          persist-credentials: false
+          fetch-depth: 1
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -25,12 +34,15 @@ jobs:
         run: make lint
       - name: Build backend and run upstream VM suite plus CLI integration
         run: make test
+      - name: Build BRICKS-64 supervisor and run non-KVM unit tests
+        run: make bricks64-test BRICKS64_DIR=vendor/bricks64-microvm
       - name: Verify staged installation, installed execution, and uninstall safety
         run: |
           mkdir -p /tmp/tools-stage/usr/bin /tmp/tools-stage/usr/lib
           printf 'keep\n' > /tmp/tools-stage/usr/bin/unrelated
           make install DESTDIR=/tmp/tools-stage PREFIX=/usr
           test -x /tmp/tools-stage/usr/bin/wasm-run
+          test -x /tmp/tools-stage/usr/bin/microvm-run
           test -x /tmp/tools-stage/usr/lib/unix-cli-tools/embedded-suite/firmware_sim
           printf 'PUSH 4\nPUSH 6\nADD\nPRINT\nHALT\n' > /tmp/tools-stage/program.asm
           PATH="/tmp/tools-stage/usr/bin:$PATH" wasm-compile --output /tmp/tools-stage/out /tmp/tools-stage/program.asm
